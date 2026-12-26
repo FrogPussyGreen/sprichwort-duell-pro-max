@@ -29,12 +29,13 @@ textarea{width:100%;font:inherit;background:#101926;color:var(--white);border:1p
 const base='https://fyjuqzxajepcbfukvrha.supabase.co',key='sb_publishable_cWVI71Y-OZ2WrJ-GCtGOgw_I1SYPLY1',$=id=>document.getElementById(id);
 let pixels=null,imageRound=0,imageLoading=false,imageRetries=0,imageReady=false,imageRetryAt=0,adminItems=[];
 let session=null,room=null,state=null,offset=0,busy=false,polling=false,lastRound=0,solved=false,renewal=null,inviteLink='';
+let statusEpoch=0,pendingAnswer=null;
 try{session=JSON.parse(sessionStorage.getItem('sd_p41_session')||'null');room=sessionStorage.getItem('sd_p41_room')}catch{}
 function notice(s){$('message').textContent=s}
 function show(id,on){$(id).hidden=!on}
 function save(){try{if(session)sessionStorage.setItem('sd_p41_session',JSON.stringify(session));else sessionStorage.removeItem('sd_p41_session');if(room)sessionStorage.setItem('sd_p41_room',room);else sessionStorage.removeItem('sd_p41_room')}catch{}}
-function clear(){show('admin',false);show('openAdmin',false);$('libraryItems').replaceChildren();adminItems=[];pixels=null;$('preview').removeAttribute('src');$('image').removeAttribute('src');imageRound=0;imageReady=false;session=null;room=null;state=null;save();show('login',true);show('setup',false);show('board',false);show('logout',false)}
-async function call(path,body,token){const headers={'apikey':key,'Content-Type':'application/json'};if(token)headers.Authorization='Bearer '+token;const r=await fetch(base+path,{method:'POST',headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000),referrerPolicy:'no-referrer'});let d=null;try{d=await r.json()}catch{}if(!r.ok){const e=new Error(d?.message||d?.msg||('HTTP '+r.status));e.status=r.status;throw e}return d}
+function clear(){statusEpoch++;pendingAnswer=null;show('admin',false);show('openAdmin',false);$('libraryItems').replaceChildren();adminItems=[];pixels=null;$('preview').removeAttribute('src');$('image').removeAttribute('src');imageRound=0;imageReady=false;session=null;room=null;state=null;save();show('login',true);show('setup',false);show('board',false);show('logout',false)}
+async function call(path,body,token){const headers={'apikey':key,'Content-Type':'application/json'};if(token)headers.Authorization='Bearer '+token;const r=await fetch(base+path,{method:'POST',headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(body?.p_action==='answer'?5000:15000),referrerPolicy:'no-referrer'});let d=null;try{d=await r.json()}catch{}if(!r.ok){const e=new Error(d?.message||d?.msg||('HTTP '+r.status));e.status=r.status;throw e}return d}
 function sessionFrom(d){if(!d?.access_token||!d?.refresh_token)throw Error('Sitzung unvollständig');session={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600)};save()}
 async function authToken(){if(!session)throw Error('Bitte anmelden');if(Date.now()/1000<session.expires_at-45)return session.access_token;if(!renewal)renewal=call('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh_token}).then(d=>{sessionFrom(d);return session.access_token}).finally(()=>renewal=null);return renewal}
 async function rpc(action,p={}){return call('/rest/v1/rpc/sd_p3_game',{p_action:action,p},await authToken())}
@@ -44,28 +45,58 @@ function cell(row,value,cl){const td=document.createElement('td');td.textContent
 function rows(id,arr,fn){const t=$(id);t.replaceChildren();for(const a of arr){const tr=document.createElement('tr');fn(tr,a);t.append(tr)}}
 function fmt(v){return v===null||v===undefined?'—':(Number(v)/1000).toFixed(2)+' s'}
 function render(s){state=s;offset=Date.parse(s.server_now)-Date.now();show('login',false);show('setup',false);show('board',true);show('logout',true);const isLobby=s.phase==='lobby',round=s.phase==='round',result=['result','finished'].includes(s.phase);$('phase').textContent=isLobby?'Lobby':s.phase==='finished'?'Endergebnis':'Runde '+s.round+(s.mode?' / '+s.mode:'');show('lobby',isLobby);show('hostLobby',isLobby&&s.host);show('roundView',round);show('resultView',result);show('finish',s.host&&s.phase!=='finished');show('finalStats',s.phase==='finished');show('nextActions',s.phase==='finished');show('rematch',s.host);show('menu',s.host);show('follow',!s.host);$('ready').disabled=!!s.players.find(x=>x.me&&x.ready);$('start').disabled=!s.players.every(x=>x.ready);
-if(s.round!==lastRound){imageRound=0;imageRetries=0;imageRetryAt=0;imageReady=false;$('image').removeAttribute('src');lastRound=s.round;solved=false;$('feedback').textContent='';$('answer').value=''}
+if(s.round!==lastRound){pendingAnswer=null;imageRound=0;imageRetries=0;imageRetryAt=0;imageReady=false;$('image').removeAttribute('src');lastRound=s.round;solved=false;$('feedback').textContent='';$('answer').value=''}
 if(round){if(s.has_image){if(!imageReady&&Date.now()+offset>=Date.parse(s.start_at))loadImage(s);show('image',imageReady&&Date.now()+offset>=Date.parse(s.start_at));show('fixture',!imageReady||Date.now()+offset<Date.parse(s.start_at));$('fixture').textContent=imageRetries>=3&&!imageReady?'Bild konnte nicht geladen werden. Runde überspringen.':Date.now()+offset<Date.parse(s.start_at)?'Bild erscheint zum Start…':'Bild wird geladen…'}else{show('image',false);show('fixture',true);$('fixture').textContent='Technische Testkarte '+(s.fixture_no??'')} $('hint').textContent=s.hint||''}
 if(result){$('solution').textContent=s.solution?'Auflösung: '+s.solution:'Spiel beendet';rows('times',s.players,(tr,p)=>{cell(tr,p.name);cell(tr,fmt(p.round_ms));cell(tr,p.winner?'1':'—','rank')})}
 rows('players',s.players,(tr,p)=>{cell(tr,p.name+(p.me?' (du)':'')+(p.host?' · Host':''));cell(tr,String(p.points),'rank');cell(tr,p.ready?'✓':'—')});if(s.phase==='finished')rows('stats',s.players,(tr,p)=>{cell(tr,p.name);cell(tr,p.correct+'/'+p.wrong);cell(tr,fmt(p.best_ms));cell(tr,fmt(p.avg_ms))});updateClock()}
 function updateClock(){if(!state)return;const now=Date.now()+offset;let t='',enabled=false;if(state.phase==='round'){const start=Date.parse(state.start_at),end=Date.parse(state.deadline);if(now<start)t='Start '+Math.ceil((start-now)/1000);else{t=Math.max(0,Math.ceil((end-now)/1000))+' s';enabled=now<end&&!solved&&(!state.has_image||imageReady);if(state.has_image&&imageReady){show('image',true);show('fixture',false)}else if(state.has_image&&now<end){loadImage(state)}}}else if(state.phase==='result')t=Math.max(0,Math.ceil((Date.parse(state.result_until)-now)/1000))+' s';$('timer').textContent=t;$('send').disabled=!enabled||busy;$('answer').disabled=!enabled||busy}
-async function status(){if(!room||polling||busy||document.hidden||state?.phase==='finished')return;polling=true;try{const currentRoom=room;const next=await rpc('status',{room_id:room});if(!busy&&room===currentRoom)render(next)}catch(e){notice(friendly(e))}finally{polling=false}}
-function resetRound(){lastRound=0;solved=false;imageRound=0;imageReady=false;imageRetries=0;imageRetryAt=0;$('image').removeAttribute('src');$('answer').value='';$('feedback').textContent='';$('inviteOut').textContent='';inviteLink='';show('inviteBox',false)}
+async function status(){if(!room||polling||busy||document.hidden||state?.phase==='finished')return;polling=true;const epoch=statusEpoch,currentRoom=room;try{const next=await rpc('status',{room_id:room});if(!busy&&room===currentRoom&&epoch===statusEpoch)render(next)}catch(e){if(!busy&&room===currentRoom&&epoch===statusEpoch)notice(friendly(e))}finally{polling=false}}
+function resetRound(){statusEpoch++;pendingAnswer=null;lastRound=0;solved=false;imageRound=0;imageReady=false;imageRetries=0;imageRetryAt=0;$('image').removeAttribute('src');$('answer').value='';$('feedback').textContent='';$('inviteOut').textContent='';inviteLink='';show('inviteBox',false)}
 async function enter(r){const next=await rpc('status',{room_id:r.room_id});if(room!==r.room_id)resetRound();room=r.room_id;save();render(next)}
 async function openMenu(){const name=state?.players?.find(x=>x.me)?.name;if(name)$('nickname').value=name;room=null;state=null;resetRound();save();show('board',false);show('setup',true);show('openAdmin',false);try{await adminRPC('list');show('openAdmin',true)}catch{}}
 async function resume(){if(!session)return;show('logout',true);try{const r=await rpc('resume');if(r.room_id)await enter(r);else{show('login',false);show('setup',true);try{await adminRPC('list');show('openAdmin',true)}catch{}}}catch(e){clear();notice(friendly(e))}}
 $('loginForm').onsubmit=e=>{e.preventDefault();act(async()=>{const token=$('code').value.trim();$('code').value='';if(!/^[a-f0-9]{64}$/.test(token))throw Error('Ungültiger Einladungscode');sessionFrom(await call('/auth/v1/signup',{data:{sd_invite:token}}));await resume()})};
-$('create').onclick=()=>act(async()=>enter(await rpc('create',{nickname:$('nickname').value.trim(),mode:Number($('mode').value),difficulty:$('difficulty').value,result_seconds:Number($('seconds').value),library_mode:true,fair_start:true})));
+$('create').onclick=()=>act(async()=>enter(await rpc('create',{nickname:$('nickname').value.trim(),mode:Number($('mode').value),difficulty:$('difficulty').value,result_seconds:Number($('seconds').value),library_mode:true,fair_start:true,photo_only:true})));
 $('join').onclick=()=>act(async()=>enter(await rpc('join',{nickname:$('nickname').value.trim()})));
 $('ready').onclick=()=>act(async()=>render(await rpc('ready',{room_id:room})));
 $('start').onclick=()=>act(async()=>render(await rpc('start',{room_id:room})));
 $('finish').onclick=()=>act(async()=>render(await rpc('finish',{room_id:room})));
-$('rematch').onclick=()=>act(async()=>enter(await rpc('rematch',{room_id:room,fair_start:true})));
+$('rematch').onclick=()=>act(async()=>enter(await rpc('rematch',{room_id:room,fair_start:true,photo_only:true})));
 $('follow').onclick=()=>act(async()=>enter(await rpc('follow',{room_id:room})));
 $('menu').onclick=()=>act(openMenu);
 $('invite').onclick=()=>act(async()=>{const v=await rpc('invite',{room_id:room});inviteLink=location.origin+location.pathname+'#'+v.invite;$('inviteOut').textContent=v.invite;show('inviteBox',true)});
 $('copy').onclick=()=>act(async()=>{await navigator.clipboard.writeText(inviteLink);$('inviteOut').textContent='Link kopiert'});
-$('answerForm').onsubmit=e=>{e.preventDefault();if(!state||$('send').disabled)return;const ans=$('answer').value;act(async()=>{const a=await rpc('answer',{room_id:room,round:state.round,request_id:crypto.randomUUID(),answer:ans});solved=a.correct;$('feedback').textContent=a.correct?'Richtig! '+fmt(a.elapsed_ms):'Noch nicht richtig. Versuche es erneut.';$('answer').value='';render(await rpc('status',{room_id:room}))})};
+// P1 correction: keep the original answer and one request UUID until the server confirms.
+function answerTransient(e){return e?.name==='TypeError'||e?.name==='AbortError'||e?.name==='TimeoutError'||e?.message==='ANSWER_NOT_CONFIRMED'||e?.status===408||e?.status>=500}
+function sameAnswerRound(a){return room===a.room_id&&state?.phase==='round'&&state.round===a.round}
+async function submitAnswer(e){
+ e.preventDefault();
+ if(busy){notice('Bitte kurz warten – eine Aktion wird noch verarbeitet.');return}
+ if(!state||$('send').disabled){notice('Antwort derzeit nicht möglich. Bitte auf die aktive Bildrunde achten.');return}
+ const ans=$('answer').value.trim();if(!ans)return;
+ if(pendingAnswer&&(!sameAnswerRound(pendingAnswer)))pendingAnswer=null;
+ if(pendingAnswer&&pendingAnswer.answer!==ans){$('answer').value=pendingAnswer.answer;notice('Die vorherige Antwort wurde noch nicht bestätigt. Bitte zuerst diese erneut senden.');return}
+ const req=pendingAnswer||{room_id:room,round:state.round,request_id:crypto.randomUUID(),answer:ans};
+ pendingAnswer=req;busy=true;statusEpoch++;updateClock();notice('');$('feedback').textContent='Antwort wird gesendet …';
+ let a;
+ try{
+   for(let attempt=0;attempt<2;attempt++){
+     try{a=await rpc('answer',req);if(!a||typeof a.correct!=='boolean'||!Number.isFinite(a.elapsed_ms))throw Error('ANSWER_NOT_CONFIRMED');break}
+     catch(err){if(attempt===0&&answerTransient(err)&&sameAnswerRound(req)){await new Promise(r=>setTimeout(r,350));if(sameAnswerRound(req))continue}throw err}
+   }
+   pendingAnswer=null;
+   if(sameAnswerRound(req)){solved=a.correct;$('feedback').textContent=a.correct?'Richtig! '+fmt(a.elapsed_ms):'Noch nicht richtig. Versuche es erneut.';$('answer').value=''}
+   // A confirmed answer is not submitted again just because the separate status refresh fails.
+   try{const next=await rpc('status',{room_id:req.room_id});if(room===req.room_id)render(next)}
+   catch(err){notice('Antwort bestätigt. Spielstand wird erneut synchronisiert.')}
+ }catch(err){
+   const uncertain=answerTransient(err)||err?.status===429;
+   if(!uncertain)pendingAnswer=null;
+   if(sameAnswerRound(req)){$('answer').value=req.answer;$('feedback').textContent=uncertain?'Keine Bestätigung erhalten. Erneut senden – dieselbe Antwort wird nicht doppelt gewertet.':friendly(err)}
+   notice(uncertain?'Antwort nicht bestätigt. Bitte erneut senden, solange die Runde offen ist.':friendly(err));
+ }finally{busy=false;statusEpoch++;updateClock()}
+}
+$('answerForm').onsubmit=submitAnswer;
 $('logout').onclick=()=>act(async()=>{try{await call('/auth/v1/logout?scope=local',undefined,await authToken())}finally{clear()}});
 if(/^[a-f0-9]{64}$/.test(location.hash.slice(1))){$('code').value=location.hash.slice(1);history.replaceState(null,'',location.pathname)}
 async function loadImage(s){if(imageLoading||imageReady||imageRetries>=3||Date.now()<imageRetryAt||Date.now()+offset<Date.parse(s.start_at)||Date.now()+offset>=Date.parse(s.deadline))return;imageLoading=true;imageRetries++;const rn=s.round,rid=room;try{const d=await call('/rest/v1/rpc/sd_p4_image',{p:{room_id:rid,round:rn}},await authToken());if(room!==rid||state?.round!==rn)return;if(!/^data:image\/(jpeg|png|webp);base64,/.test(d.image))throw Error('Ungültiges Bild');const img=$('image');img.src=d.image;await img.decode();if(room===rid&&state?.round===rn){imageRound=rn;imageReady=true;updateClock()}}catch(e){if(room===rid&&state?.round===rn){if(e.message==='IMAGE_NOT_STARTED')imageRetries--;else notice(friendly(e));imageRetryAt=Date.now()+750}}finally{imageLoading=false}}
