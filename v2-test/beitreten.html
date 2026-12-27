@@ -107,9 +107,15 @@ html[data-motion=off] .victory-confetti{display:none!important}
 #answerActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;margin-top:8px}
 #answerActions button{margin:0;min-width:0;min-height:54px;padding:8px 6px;line-height:1.15;font-size:clamp(.83rem,3.8vw,1rem);white-space:normal;overflow-wrap:normal}
 #voiceStatus:empty{display:none}
+
+/* V2.1: transient, pointer-transparent mascot strip, separate from the photo and answer controls. */
+#gadgetStage{position:relative;height:76px;margin:0;overflow:hidden;pointer-events:none;isolation:isolate}
+#gadgetStage[hidden],#gadgetBubble[hidden]{display:none!important}
+#gadgetCanvas{position:absolute;inset:0;width:100%;height:100%;visibility:hidden;pointer-events:none}
+#gadgetBubble{position:absolute;top:3px;max-width:min(155px,56%);padding:4px 7px;background:var(--paper,#1d2938);color:var(--white,#fff);border:1px solid var(--line,#738397);border-radius:8px;font-size:clamp(10px,2.7vw,12px);line-height:1.15;box-shadow:0 2px 6px #0005;overflow-wrap:anywhere;pointer-events:none}
 </style></head>
 <body><main><p role="status" style="border:1px solid #d5ab45;padding:.6rem;border-radius:.5rem;color:#ffe29a;background:#201b13">ISOLIERTER TEST · keine Verbindung zum Live-Spiel · keine echten Zugangsdaten verwenden</p><header><h1>Sprichwort-Duell<br>PRO MAX</h1><span class="testflag">V2.0 · Isolierter Test</span></header>
-<div id="themeTools"><div><label for="themeSelect">Spielwelt – <span id="themeName"></span></label><select id="themeSelect"></select></div><div id="themePrefs"><label><input id="themeSound" type="checkbox" checked> Ton</label><label><input id="themeMotion" type="checkbox" checked> Animation</label></div></div>
+<div id="themeTools"><div><label for="themeSelect">Spielwelt – <span id="themeName"></span></label><select id="themeSelect"></select></div><div id="themePrefs"><label><input id="themeSound" type="checkbox" checked> Ton</label><label><input id="themeMotion" type="checkbox" checked> Animation</label><label><input id="gadgetMotion" type="checkbox" checked> Crazy-Figuren</label><label><input id="gadgetSound" type="checkbox" checked> Crazy-Sprüche</label></div></div>
 <p id="themeScope"></p><div id="themeTiles" aria-label="Spielwelten"></div>
 <div id="themeHero"><div id="themeKicker"></div><h2 id="themeTitle"></h2><p id="themeSubtitle"></p><div id="themeProfile" hidden><span id="themeInitial" aria-hidden="true"></span><span id="themeAlias"></span></div><div id="themeMotto"></div></div>
 
@@ -118,7 +124,7 @@ html[data-motion=off] .victory-confetti{display:none!important}
 <section id="directJoin" hidden><h2>Einladung zum Sprichwort-Duell</h2><p>Du wurdest zu einem privaten V2-Testspiel eingeladen. Verwende einen Spitznamen. Spielzeiten und Antworten werden serverseitig verarbeitet.</p><p id="directPrevious" hidden>Hinweis: Eine frühere Testsitzung in diesem Tab wird beim Beitritt ersetzt.</p><form id="directForm"><label for="directNickname">Dein Spitzname</label><input id="directNickname" maxlength="32" required placeholder="Spitzname" autocomplete="off"><button id="directSubmit">Jetzt mitspielen</button></form></section><section id="setup" hidden><h2>Spiel betreten oder erstellen</h2><label for="nickname">Anzeigename</label><input id="nickname" maxlength="32" placeholder="Spitzname" autocomplete="off"><button id="join">Eingeladenen Raum betreten</button><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h2>Gastgeber</h2><p>Nur mit einer autorisierten Gastgeber-Einladung.</p><div class="cols"><div><label for="mode">Runden</label><select id="mode"><option>5</option><option>10</option><option>20</option><option value="0">Endlos</option></select></div><div><label for="difficulty">Schwierigkeit</label><select id="difficulty"><option>gemischt</option><option>leicht</option><option>mittel</option><option>schwer</option></select></div></div><label for="seconds">Ergebnisanzeige (Sekunden)</label><input id="seconds" type="number" value="5" min="3" max="30"><button id="create">Privaten Raum erstellen</button><button id="openAdmin" class="secondary" hidden>Bilderbibliothek verwalten</button></section>
 <section id="admin" hidden><h2>Geschützte Bilderbibliothek</h2><p id="quota"></p><p>Nur mit Admin-Einladung. Lade hier deine eigenen Bilder aus ChatGPT hoch. Keine Bild-KI-API.</p><label for="picture">Bilddatei (JPEG, PNG, WebP)</label><input id="picture" type="file" accept="image/jpeg,image/png,image/webp"><div class="card" id="previewCard" hidden><img id="preview" alt="Vorschau"></div><label for="phrase">Lösung</label><input id="phrase" maxlength="160"><label for="variants">Alternative Antworten (eine pro Zeile)</label><textarea id="variants" rows="3" maxlength="1932"></textarea><label for="keywords">Hauptmerkmale (optional)</label><input id="keywords" maxlength="600" placeholder="!lange, !Bank, !schieben"><p class="muted">Komma trennt Merkmale. Jedes Wort mit ! markieren = alle Pflichtmerkmale in genau dieser Reihenfolge. | erlaubt ausdrücklich hinterlegte Wortalternativen. Leer = bisherige Antworttoleranz. Gemischte Markierungen = bisherige flexible Auswertung.</p><label for="adminHint">Hinweis</label><input id="adminHint" maxlength="200"><label for="level">Schwierigkeit</label><select id="level"><option>leicht</option><option>mittel</option><option>schwer</option></select><label style="display:flex;align-items:center;gap:.5rem"><input type="checkbox" id="photoConfirmed" style="width:auto" /> Dies ist ein fotorealistisches, geprüftes Rätselbild (kein Emoji-Rätsel).</label><button id="import">Bild importieren</button><p id="adminStatus" role="status"></p><h2>Einträge</h2><div id="libraryItems"></div><button id="exportAll" class="secondary">Aktive Bibliothek sichern (JSON)</button><label for="backup">Sicherung wiederherstellen (aktive Einträge, Duplikate überspringen)</label><input id="backup" type="file" accept=".json,application/json"><button id="restore" class="secondary">Sicherung importieren</button><button id="closeAdmin" class="secondary">Zurück zum Spiel</button></section>
 <div id="board" hidden><section><div class="summary"><h2 id="phase">Lobby</h2><span id="timer" class="timer"></span></div><div id="themeMeter" hidden aria-hidden="true"><span id="themeProgress"></span></div><div id="lobby"><p>Warte auf Spieler. Maximal zehn Personen einschließlich Gastgeber. Alle müssen bereit sein.</p><button id="ready">Bereit</button><div id="hostLobby" hidden><button id="invite">Einladung erstellen</button><div id="inviteBox" hidden><p>Einmalcode · 15 Minuten gültig</p><div id="inviteOut"></div><button id="copyDirectLink" class="secondary">Einladungslink kopieren</button><button id="whatsappInvite" style="background:#187844;color:#fff">Über WhatsApp einladen</button><button id="copy" class="secondary">Einladungscode kopieren</button><p class="muted">Für jeden Gast einen neuen Code erstellen. In WhatsApp den Kontakt auswählen und die Nachricht senden.</p></div><button id="start">Spiel starten</button></div></div>
-<div id="roundView" hidden><div class="card"><img id="image" alt="Bilderrätsel" hidden><div id="fixture" class="fixture"></div></div><p id="hint"></p><form id="answerForm"><label for="answer">Dein Tipp</label><input id="answer" maxlength="200" required autocomplete="off"><div id="answerActions" class="answer-actions"><button id="voiceAnswer" type="button" class="secondary" aria-describedby="voiceInfo" disabled>🎙 Lösung sprechen</button><button id="send" type="submit" aria-label="Antwort abschicken">Abschicken</button></div><p id="voiceInfo" class="muted" style="font-size:.84rem;margin:6px 0">Spracherkennung durch dein Gerät oder deinen Browser; je nach Anbieter online. Der Spielserver erhält nur den abgeschickten Text.</p><p id="voiceStatus" role="status" aria-live="polite" class="muted" style="font-size:.9rem;margin:5px 0"></p></form><p id="feedback" aria-live="polite"></p></div>
+<div id="roundView" hidden><div class="card"><img id="image" alt="Bilderrätsel" hidden><div id="fixture" class="fixture"></div></div><div id="gadgetStage" aria-hidden="true" hidden><canvas id="gadgetCanvas"></canvas><div id="gadgetBubble" hidden></div></div><p id="hint"></p><form id="answerForm"><label for="answer">Dein Tipp</label><input id="answer" maxlength="200" required autocomplete="off"><div id="answerActions" class="answer-actions"><button id="voiceAnswer" type="button" class="secondary" aria-describedby="voiceInfo" disabled>🎙 Lösung sprechen</button><button id="send" type="submit" aria-label="Antwort abschicken">Abschicken</button></div><p id="voiceInfo" class="muted" style="font-size:.84rem;margin:6px 0">Spracherkennung durch dein Gerät oder deinen Browser; je nach Anbieter online. Der Spielserver erhält nur den abgeschickten Text.</p><p id="voiceStatus" role="status" aria-live="polite" class="muted" style="font-size:.9rem;margin:5px 0"></p></form><p id="feedback" aria-live="polite"></p></div>
 <div id="resultView" hidden><p id="solution"></p><table><thead><tr><th>Spieler</th><th>Zeit</th><th>Punkt</th></tr></thead><tbody id="times"></tbody></table></div><button id="finish" class="secondary" hidden>Spiel beenden</button><div id="nextActions" hidden><button id="rematch" hidden>Revanche mit denselben Spielern</button><button id="follow" hidden>Zur nächsten Partie</button><button id="menu" class="secondary" hidden>Zum Spielmenü / Bilderbibliothek</button></div></section>
 <section><h2 id="themeScore">Spielstand</h2><table><thead><tr><th>Spieler</th><th>Punkte</th><th>Bereit</th></tr></thead><tbody id="players"></tbody></table><div id="finalStats" hidden><h2>Gesamtstatistik</h2><table><thead><tr><th>Spieler</th><th>Richtig/Falsch</th><th>Bestzeit</th><th>Ø</th></tr></thead><tbody id="stats"></tbody></table></div></section></div>
 <button id="logout" class="secondary small" hidden>Abmelden</button><p><small>P5a-Testbetrieb: Kleine Startbibliothek; bei zu wenigen Bildern endet eine feste Runde früher. Die vollständige Geräteprüfung steht noch aus. Die Zeit basiert auf der Serveruhr; Netzlatenz kann sie beeinflussen.</small></p></main>
@@ -210,6 +216,7 @@ function completeVoice(id,status,text){
 }
 window.duellVoiceResult=completeVoice;
 function startVoice(){
+ if(typeof window.duellGadgetQuiet==="function")window.duellGadgetQuiet();
  if(voiceActive){cancelVoice(false);voiceStatus('Spracheingabe abgebrochen.');return}
  const v={id:crypto.randomUUID(),room,round:state?.round,original:$('answer').value};
  if(!voiceRoundValid(v))return;
@@ -426,6 +433,177 @@ const priorMenu=openMenu;openMenu=async function(){await priorMenu();nextChoiceR
 apply(preference,state);sync(state);
 window.duellThemeV2=true;
 })();
+</script><script>
+(() => {
+  'use strict';
+  const characters=[{"name":"Der Ungeduldige","kind":"watch","skin":"#d99b76","coat":"#415976","hair":"#bbb6ae","accent":"#f5c55b","theme":"golden_quiz","pitch":0.84,"rate":0.96,"lines":["Na, in aller Ruhe.","Die Uhr tickt, mein Freund.","Mann, Mann, Mann!","Los, mach hinne!","Nu mach schon!"]},{"name":"Mecker-Oma","kind":"grandma","skin":"#f2bd99","coat":"#8a396b","hair":"#ddd3dc","accent":"#d3a6e8","theme":"party_chaos","pitch":1.26,"rate":0.97,"lines":["Na, was wird das denn?","Ich hab schon den Tee fertig.","Nu komm in die Puschen!","Das kann doch nicht so schwer sein!","Ich werd hier noch alt!"]},{"name":"Der Roboter","kind":"robot","skin":"#9ddef2","coat":"#385975","hair":"#283744","accent":"#20ead3","theme":"neon_battle","pitch":0.78,"rate":1.1,"lines":["Denkmodul bereit.","Prozessor wird warm.","Zeit wird knapp!","Warnung! Gehirn überhitzt!","System überlastet!"]},{"name":"Meisterdetektiv","kind":"detective","skin":"#d7a47c","coat":"#78644e","hair":"#53402c","accent":"#b9d1c6","theme":"mystery_club","pitch":0.91,"rate":0.93,"lines":["Interessanter Fall.","Da fehlt noch ein Hinweis.","Na, klingelt's?","Denk nach, Ermittler!","Fall lösen, aber zackig!"]},{"name":"Der Küchenchef","kind":"chef","skin":"#d89b78","coat":"#e6e5dc","hair":"#624330","accent":"#ee5445","theme":"party_chaos","pitch":0.9,"rate":1.2,"lines":["Ganz ruhig rühren.","Das schmort schon lange.","Mensch, der Braten wird kalt!","ALTER, mach hinne!","Die Küche brennt gleich!"]},{"name":"Der Lässige","kind":"cool","skin":"#d18b58","coat":"#37a0a9","hair":"#3f2a25","accent":"#ffe169","theme":"cinema_premium","pitch":0.82,"rate":0.87,"lines":["Nur keinen Stress.","Alles ganz geschmeidig.","Äh, hast du noch Zeit?","Ach, du meine Güte!","Okay, jetzt aber Vollgas!"]},{"name":"Der Bremer","kind":"sailor","skin":"#f0baa2","coat":"#24528d","hair":"#784632","accent":"#f1f0dc","theme":"game_arena","pitch":0.94,"rate":1.02,"lines":["Moin, du Rätselkönig.","Na, wat macht dat?","Sabbel nich, mach!","Wat dauert dat denn so lange?","Hopp, zack, nu!"]},{"name":"Frau Professor","kind":"professor","skin":"#c88c65","coat":"#546990","hair":"#2f2220","accent":"#ffd87b","theme":"golden_quiz","pitch":1.11,"rate":0.95,"lines":["Konzentration, bitteschön.","Das ist reine Kopfarbeit.","Die Denkzeit läuft ab.","Schneller kombinieren!","Abgabe! Jetzt!"]},{"name":"Der Ninja","kind":"ninja","skin":"#a5664e","coat":"#262b4f","hair":"#202037","accent":"#ff4eaa","theme":"neon_battle","pitch":0.88,"rate":1.17,"lines":["Lautlos denken.","Die Lösung lauert.","Husch, husch!","Schnell wie ein Blitz!","Letzte Chance, Ninja!"]},{"name":"Der Zirkusdirektor","kind":"ringmaster","skin":"#e6b18a","coat":"#b3264d","hair":"#423126","accent":"#f9d56a","theme":"party_chaos","pitch":1.08,"rate":1.13,"lines":["Manege frei!","Das Publikum wartet.","Ein bisschen Schwung!","Applaus gibt's erst nach der Lösung!","Tataaa, beeil dich!"]},{"name":"Die Rennfahrerin","kind":"racer","skin":"#d5926a","coat":"#ce3d55","hair":"#372630","accent":"#f7cf4d","theme":"neon_battle","pitch":1.14,"rate":1.2,"lines":["Motor an.","Du bist schon auf der Rennstrecke.","Gas geben!","Nicht an der Ampel stehen bleiben!","Vollbremsung in fünf!"]},{"name":"Der Magier","kind":"wizard","skin":"#e2af8d","coat":"#583d82","hair":"#c9c4c9","accent":"#e8c46a","theme":"mystery_club","pitch":0.72,"rate":0.89,"lines":["Abrakadabra.","Die Antwort ist irgendwo da.","Jetzt zauber mal was!","Mein Zauberstab wird nervös.","Hokuspokus, letzter Versuch!"]},{"name":"Der Gärtner","kind":"gardener","skin":"#ca8d62","coat":"#4f8154","hair":"#735039","accent":"#e4b75b","theme":"game_arena","pitch":0.96,"rate":0.91,"lines":["Das wächst schon noch.","Ein Gedanke keimt.","Die Zeit welkt dahin.","Jetzt aber aus dem Quark!","Erntezeit, los!"]},{"name":"Die Reporterin","kind":"reporter","skin":"#bd795d","coat":"#6a537e","hair":"#4c2928","accent":"#e0c28f","theme":"cinema_premium","pitch":1.22,"rate":1.1,"lines":["Wir sind live dabei.","Das ist ja spannend.","Was ist denn die Lösung?","Wir brauchen eine Schlagzeile!","Eilmeldung! Zeit fast um!"]},{"name":"Der Entdecker","kind":"explorer","skin":"#d4a47b","coat":"#8c774d","hair":"#543b2a","accent":"#ffce70","theme":"mystery_club","pitch":0.92,"rate":1.0,"lines":["Auf zur Spurensuche.","Der Schatz liegt irgendwo hier.","Nicht vom Weg abkommen!","Der Kompass dreht durch!","Raus mit dem Rätselwort!"]},{"name":"Die Operndiva","kind":"diva","skin":"#e6af9b","coat":"#823f77","hair":"#8b302f","accent":"#f0c983","theme":"golden_quiz","pitch":1.35,"rate":0.92,"lines":["Wie entzückend!","Ich warte mit Würde.","Meine Geduld singt im Falsett.","Das Finale naht, Schätzchen!","Vorhang gleich zu!"]},{"name":"Der Astronaut","kind":"astro","skin":"#d39477","coat":"#e5e9ef","hair":"#413a35","accent":"#5ce2f8","theme":"neon_battle","pitch":0.87,"rate":1.04,"lines":["Houston, wir haben ein Rätsel.","Alles im grünen Bereich.","Die Mission wird kritisch.","Houston, wir brauchen die Lösung!","Countdown, zack!"]},{"name":"Der Glückspilz","kind":"lucky","skin":"#d49c6c","coat":"#387e6b","hair":"#684b33","accent":"#d1eb54","theme":"party_chaos","pitch":1.16,"rate":1.12,"lines":["Na, heute ist dein Tag.","Ich drück die Daumen.","Mehr Glück als Verstand?","Jetzt bloß nicht trödeln!","Letzte Glückssekunde!"]},{"name":"Der Filmregisseur","kind":"director","skin":"#c78f6e","coat":"#343844","hair":"#5f5651","accent":"#e6bd67","theme":"cinema_premium","pitch":0.81,"rate":1.07,"lines":["Kamera läuft.","Und bitte, in die Rolle.","Die Szene zieht sich.","Mehr Tempo in der Szene!","Cut! Gleich ist Schluss!"]},{"name":"Der Hausmeister","kind":"janitor","skin":"#e0ac83","coat":"#526973","hair":"#9d8c76","accent":"#f2ba5c","theme":"game_arena","pitch":0.91,"rate":1.06,"lines":["Alles in Ordnung hier.","Ich feg schon mal durch.","Nu wird's aber Zeit.","Na, wird dat noch wat?","Feierabend! Antwort her!"]}];
+  const byId=id=>document.getElementById(id);
+  const stage=byId('gadgetStage'),canvas=byId('gadgetCanvas'),bubble=byId('gadgetBubble'),motion=byId('gadgetMotion'),sound=byId('gadgetSound');
+  const g=canvas.getContext('2d');
+  if(!g)return;
+  const root=document.documentElement;
+  const media=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const pref=(name,def)=>{try{return localStorage.getItem('sd_v21_gadget_'+name)??def}catch{return def}};
+  const setPref=(name,v)=>{try{localStorage.setItem('sd_v21_gadget_'+name,v)}catch{}};
+  motion.checked=pref('motion','on')==='on';sound.checked=pref('sound','on')==='on';
+  const random=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  const recentChars=[],recentActions=[],recentLines=[];
+  let roundKey='',nextAt=Infinity,active=null,frame=0,said=false,utterance=null,skipRound=false;
+  const mode=()=>motion.checked&&root.dataset.motion!=='off'&&!media.matches;
+  const canSpeak=()=>sound.checked&&root.dataset.sound!=='off'&&!document.hidden&&!voiceActive&&!busy;
+  function remaining(){return state?.phase==='round'?(Date.parse(state.deadline)-Date.now()-offset)/1000:0}
+  function eligible(){let now=Date.now()+offset;return mode()&&!document.hidden&&state?.phase==='round'&&state.has_image&&imageReady&&!solved&&!!room&&now>=Date.parse(state.start_at)&&now<Date.parse(state.deadline)}
+  function urgency(seconds){return seconds>30?0:seconds>20?1:seconds>10?2:seconds>5?3:4}
+  function remember(a,x,limit){a.push(x);while(a.length>limit)a.shift()}
+  function choose(theme,sec){
+    let pool=characters.map((c,i)=>i).filter(i=>!recentChars.includes(i));
+    if(!pool.length)pool=characters.map((c,i)=>i);
+    const themed=pool.filter(i=>characters[i].theme===theme);
+    if(theme!=='game_arena'&&themed.length&&Math.random()<0.68)pool=themed;
+    const i=pick(pool),c=characters[i],level=urgency(sec);
+    const actions=level<2?['walk','peek','shrug','sneak']:level<4?['walk','stomp','trip','hurry','peek']:['dash','panic','stomp','hurry','trip'];
+    const action=pick(actions.filter(a=>!recentActions.includes(a)).length?actions.filter(a=>!recentActions.includes(a)):actions);
+    let lines=[level,clamp(level-1,0,4),clamp(level+1,0,4)].filter((v,k,a)=>a.indexOf(v)===k).filter(v=>!recentLines.includes(i*5+v));
+    if(!lines.length)lines=[level];
+    const line=lines.includes(level)&&Math.random()<.78?level:pick(lines);
+    const direction=Math.random()<.5?1:-1;
+    const edge=action==='peek'?pick(['left','right','below','above']):direction===1?'left':'right';
+    remember(recentChars,i,5);remember(recentActions,action,2);remember(recentLines,i*5+line,12);
+    return {i,c,level,action,line,direction,edge,duration:Math.min(Math.max(1.0,sec-.25),random(level>=3?1.8:3.0,level>=3?3.5:5.6)),phrase:c.lines[line]};
+  }
+  function stopSpeech(){
+    if(!said&&!utterance)return;
+    said=false;utterance=null;
+    try{if(window.AndroidDuell&&typeof window.AndroidDuell.stopGadget==='function')window.AndroidDuell.stopGadget();else window.speechSynthesis?.cancel()}catch{}
+  }
+  window.duellGadgetQuiet=stopSpeech;
+  function speak(event){
+    if(!canSpeak()||remaining()<1.0)return;
+    const index=event.i*5+event.line;
+    try{
+      if(window.AndroidDuell&&typeof window.AndroidDuell.speakGadget==='function'){window.AndroidDuell.speakGadget(index);said=true;return}
+      if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+      const voices=window.speechSynthesis.getVoices().filter(v=>v.localService&&/^de(?:[-_]|$)/i.test(v.lang));
+      if(!voices.length)return; // keine unerwartete Cloud-Sprachausgabe
+      const u=new SpeechSynthesisUtterance(event.phrase);u.lang='de-DE';u.voice=voices[event.i%voices.length];u.pitch=event.c.pitch;u.rate=event.c.rate;u.volume=.65;
+      utterance=u;said=true;u.onend=u.onerror=()=>{if(utterance===u){utterance=null;said=false}};
+      window.speechSynthesis.speak(u)
+    }catch{said=false;utterance=null}
+  }
+  function stop(clearRound=false){
+    if(frame)cancelAnimationFrame(frame);frame=0;active=null;stopSpeech();bubble.hidden=true;canvas.style.visibility='hidden';
+    g.clearRect(0,0,canvas.width,canvas.height);
+    if(clearRound){roundKey='';nextAt=Infinity;skipRound=false}
+  }
+  function path(points,fill,stroke,width=1.2){
+    g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke()}
+  }
+  function oval(x,y,rx,ry,fill,stroke){
+    g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=1.2;g.stroke()}
+  }
+  function rr(x,y,w,h,r,fill,stroke){
+    r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
+    g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=1.2;g.stroke()}
+  }
+  function line(x1,y1,x2,y2,c,w){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.stroke()}
+  function mascot(e,x,y,t){
+    const c=e.c,L=e.level,phase=t*(L>=3?13:8),step=Math.sin(phase),still=['peek','stomp','shrug','panic'].includes(e.action),sway=still?Math.sin(phase*.6)*.35:step;
+    const dark='#17202c',outline='#222b38';
+    g.save();g.translate(x,y);g.scale(.64,.64);if(e.direction<0)g.scale(-1,1);
+    if(e.action==='trip')g.rotate(Math.sin(t*7)*.23);if(e.action==='panic')g.rotate(Math.sin(t*18)*.09);
+    oval(0,7,23,4,'#0004');const leg=c.kind==='robot'?'#557288':dark;
+    for(const dir of [-1,1]){const k=(still?0:step*dir)*12+(e.action==='stomp'&&dir===1?Math.max(0,Math.sin(phase))*14:0);line(dir*8,-23,dir*9+k,-3,leg,8);rr(dir*9+k-7,-7,14,7,3,'#212735',outline)}
+    let bob=(still?Math.abs(sway)*2:Math.abs(step)*5);
+    g.translate(0,-bob);
+    // Body, coat, moving arms and hands.
+    rr(-17,-53,34,32,c.kind==='robot'?5:10,c.coat,outline);rr(-10,-49,20,19,4,c.accent);rr(-5,-50,10,26,3,c.coat);
+    for(const dir of [-1,1]){
+      g.save();g.translate(dir*15,-48);g.rotate(dir*(.2+(e.action==='shrug'||e.action==='panic'?1.0:0)+(still?sway:step)*.45));
+      rr(-5,0,10,23,5,c.coat,outline);oval(0,22,5,5,c.skin,outline);g.restore()
+    }
+    // Individual heads and costume features.
+    const robot=c.kind==='robot',astro=c.kind==='astro',ninja=c.kind==='ninja';
+    if(robot){rr(-18,-87,36,32,7,c.skin,outline);line(0,-87,0,-94,c.accent,2);oval(0,-95,3,3,c.accent)}
+    else{oval(0,-71,18,19,c.skin,outline);oval(-18,-70,3.8,5,c.skin,outline);oval(18,-70,3.8,5,c.skin,outline);path([[-17,-78],[-14,-90],[-1,-94],[13,-90],[18,-79],[8,-83],[-3,-82]],c.hair)}
+    switch(c.kind){
+      case 'grandma':oval(-14,-90,8,7,c.hair);oval(12,-88,7,7,c.hair);rr(-18,-78,36,5,2,c.hair);break;
+      case 'detective':case 'explorer':case 'gardener':rr(-23,-80,46,6,3,c.hair,outline);rr(-14,-94,28,15,4,c.coat,outline);rr(-14,-85,28,4,0,c.accent);break;
+      case 'chef':rr(-17,-94,34,15,5,'#fffdf3',outline);for(let n=-12;n<=12;n+=12)oval(n,-94,9,10,'#fffdf3',outline);rr(-17,-83,34,5,1,'#e1e2d9');break;
+      case 'sailor':rr(-19,-91,38,12,4,'#f6efe3',outline);rr(-20,-81,40,4,2,c.coat);break;
+      case 'ringmaster':case 'director':rr(-22,-81,44,5,2,dark,outline);rr(-14,-96,28,17,3,dark,outline);rr(-14,-86,28,4,0,c.accent);break;
+      case 'wizard':path([[-23,-79],[23,-79],[6,-103],[-2,-108]],c.coat,outline);rr(-23,-81,46,5,2,c.accent);path([[-15,-65],[-7,-58],[0,-55],[7,-58],[15,-65],[8,-52],[0,-44],[-8,-52]],c.hair);break;
+      case 'racer':case 'astro':oval(0,-75,23,24,c.coat,outline);rr(-19,-82,38,19,8,astro?'#6ac0d4':'#313c58',outline);rr(-16,-80,31,5,2,'#deeffb');break;
+      case 'ninja':oval(0,-74,19,22,c.coat,outline);rr(-17,-78,34,15,6,c.skin);path([[-17,-60],[17,-60],[14,-70],[-14,-70]],c.coat);line(16,-80,25,-87,c.accent,5);break;
+      case 'cool':rr(-19,-79,38,11,4,'#232e3c');line(-13,-75,-7,-75,'#9bdef8',2);line(6,-75,12,-75,'#9bdef8',2);break;
+      case 'diva':oval(-17,-82,8,13,c.hair);oval(16,-83,8,14,c.hair);oval(-18,-65,3,3,c.accent);oval(18,-65,3,3,c.accent);break;
+      case 'professor':rr(-19,-91,38,6,3,c.hair);break;
+      case 'janitor':case 'watch':rr(-18,-91,36,8,3,c.hair);rr(-14,-86,28,5,2,c.accent);break;
+      case 'lucky':oval(-12,-88,6,6,c.accent);oval(-3,-93,6,6,c.accent);oval(6,-88,6,6,c.accent);break;
+      case 'reporter':oval(16,-80,6,12,c.hair);line(18,-74,22,-65,c.hair,3);break;
+    }
+    if(!['cool','racer','astro'].includes(c.kind)){
+      const eye=robot?c.accent:'#f5f4ed';
+      oval(-7,-72,5.4,4.2,eye,outline);oval(7,-72,5.4,4.2,eye,outline);
+      oval(-5.4,-72,2.1,2.8,dark);oval(8.6,-72,2.1,2.8,dark);
+      const tilt=L>=2?3:0;line(-12,-79+tilt,-3,-79-tilt,dark,2);line(3,-79-tilt,12,-79+tilt,dark,2);
+      if(['grandma','professor'].includes(c.kind)){oval(-7,-72,7,6,'#ffffff28',dark);oval(7,-72,7,6,'#ffffff28',dark);line(-1,-72,1,-72,dark,1.5)}
+      if(!ninja){if(L>=3)oval(0,-63,4+Math.max(0,Math.sin(phase))*2,3.3,'#533039');else{g.beginPath();g.arc(0,-65,5,0.2,Math.PI-.2,L===2);g.strokeStyle='#533039';g.lineWidth=2;g.stroke()}}
+    }
+    // Individual props, distinguishable at tiny sizes.
+    if(c.kind==='watch'){oval(21,-31,6,6,'#f3ede0',dark);line(21,-31,21,-35,dark,1.2);line(21,-31,24,-30,dark,1.2)}
+    if(c.kind==='detective'||c.kind==='explorer'){oval(23,-34,8,8,'#b8e4e550',c.accent);line(28,-29,34,-23,c.hair,4)}
+    if(c.kind==='reporter'||c.kind==='diva'){line(19,-31,23,-43,dark,6);oval(24,-46,6,7,c.accent,outline)}
+    if(c.kind==='wizard'){line(24,-28,32,-62,c.accent,3);oval(32,-62,3,3,'#fff4b0')}
+    if(c.kind==='gardener'){rr(16,-38,15,14,3,c.accent,outline);line(30,-29,38,-36,c.accent,4)}
+    if(c.kind==='director'){rr(17,-39,18,13,2,dark,outline);path([[17,-39],[35,-43],[35,-38],[17,-34]],'#d3d5d9')}
+    if(c.kind==='janitor'){line(23,-34,26,0,'#aa7850',3);path([[19,-2],[33,-2],[34,7],[17,7]],c.accent,outline)}
+    if(c.kind==='chef'){line(21,-33,30,-43,'#a8b1bc',3);oval(32,-45,5,7,'#c9cfd4',outline)}
+    if(c.kind==='sailor'){rr(-11,-49,22,4,0,'#f2efe9');rr(-11,-40,22,4,0,'#f2efe9')}
+    if(c.kind==='ninja'){line(-20,-40,-27,-60,c.accent,4)}
+    if(c.kind==='ringmaster'){path([[-6,-49],[0,-46],[6,-49],[6,-43],[0,-46],[-6,-43]],dark)}
+    if(c.kind==='robot'){oval(0,-42,5,5,c.accent,outline)}
+    if(c.kind==='lucky'){oval(0,-41,6,6,c.accent,outline)}
+    if(c.kind==='racer'||c.kind==='astro'){rr(-9,-47,18,9,2,c.accent,outline)}
+    if(L>=3){for(let n=0;n<3;n++)line(-23-n*5,-84+n*9,-28-n*5,-90+n*9,c.accent,2)}
+    g.restore()
+  }
+  function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight),d=Math.min(window.devicePixelRatio||1,2);if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}g.setTransform(d,0,0,d,0,0);return {w,h}}
+  function animate(now){
+    if(!active||!eligible()){stop(false);return}
+    const e=active,{w,h}=resize(),t=(now-e.started)/1000,p=clamp(t/e.duration,0,1);
+    g.clearRect(0,0,w,h);
+    const inset=36,travel=w+2*inset;
+    let x=e.direction===1?-inset+p*travel:w+inset-p*travel,y=h-10;
+    if(e.action==='peek'){let lift=Math.sin(Math.PI*p);x=e.edge==='left'?16:e.edge==='right'?w-16:clamp(w*.3+e.anchor*w*.4,36,w-36);if(e.edge==='below')y=h+65-lift*65;else if(e.edge==='above')y=-10+lift*(h+1);else x+=(e.edge==='left'?-1:1)*(1-lift)*52}
+    if(e.action==='stomp'||e.action==='shrug'||e.action==='panic'){const center=w*(.2+e.anchor*.6);if(p<.25)x=(e.direction===1?-inset:w+inset)+(center-(e.direction===1?-inset:w+inset))*(p/.25);else if(p>.75)x=center+((e.direction===1?w+inset:-inset)-center)*((p-.75)/.25);else x=center}
+    if(e.action==='sneak')y+=Math.sin(t*4)*4;if(e.action==='hurry'||e.action==='dash')x+=Math.sin(p*Math.PI*4)*7;
+    // Keep characters inside the separate strip; no hit targets and no puzzle overlay.
+    mascot(e,x,y,t);
+    if(p>=.12&&p<=.74&&w>130){bubble.hidden=false;bubble.textContent=e.phrase;bubble.style.left=clamp(x+(x<w/2?27:-Math.min(155,w*.56)),3,Math.max(3,w-Math.min(155,w*.56)-3))+'px'}
+    else bubble.hidden=true;
+    if(!e.spoken&&p>=.14){e.spoken=true;speak(e)}
+    if(p>=1){stop(false);nextAt=performance.now()+random(remaining()>20?6000:2600,remaining()>20?14000:6500);return}
+    frame=requestAnimationFrame(animate)
+  }
+  function tick(){
+    if(!eligible()){stop(true);stage.hidden=!mode()||state?.phase!=='round'||!state?.has_image;return}
+    stage.hidden=false;
+    const key=room+':'+state.round,now=performance.now(),sec=remaining();
+    if(key!==roundKey){stop(false);roundKey=key;skipRound=Math.random()<.20;nextAt=skipRound?Infinity:now+random(1300,Math.max(1500,Math.min(11000,sec*550)))}
+    if(!canSpeak())stopSpeech();
+    if(!active&&now>=nextAt&&sec>1.3){active={...choose(state.theme_id||root.dataset.theme,sec),started:now,anchor:Math.random(),spoken:false};canvas.style.visibility='visible';frame=requestAnimationFrame(animate);nextAt=Infinity}
+  }
+  motion.addEventListener('change',()=>{setPref('motion',motion.checked?'on':'off');if(!motion.checked){stop(true);stage.hidden=true}else tick()});
+  sound.addEventListener('change',()=>{setPref('sound',sound.checked?'on':'off');if(!sound.checked)stopSpeech()});
+  byId('themeMotion').addEventListener('change',()=>tick());byId('themeSound').addEventListener('change',()=>{if(!canSpeak())stopSpeech()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(true);else tick()});
+  window.addEventListener('pagehide',()=>stop(true));media.addEventListener?.('change',()=>tick());
+  const previousClock=updateClock;updateClock=function(){previousClock();tick()};
+  // Stop immediately, before the system microphone opens (also checked every tick).
+  byId('voiceAnswer').addEventListener('click',stopSpeech,true);
+  // Only for the original game UI's current round; no global audio or recording permissions.
+})();
+
 </script></body></html>
 
 
